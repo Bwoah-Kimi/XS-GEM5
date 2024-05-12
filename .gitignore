@@ -40,3 +40,7 @@ configs/dram/lowp_sweep.cfg
 /*txt*
 /ext/dramsim3/DRAMsim3/
 .cache
+
+compile_commands.json
+simple_gem5.sh
+output
