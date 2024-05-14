@@ -497,6 +497,18 @@ hasZSTDMagic(int fd)
     return memcmp(buf, zstd_magic, 4) == 0;
 }
 
+static bool
+isRaw(const char* filepath)
+{
+    size_t len = strlen(filepath);
+    assert(len >= 4);
+    if (strcmp(filepath + len - 4, ".raw") == 0) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
 void
 PhysicalMemory::unserializeStoreFrom(std::string filepath,
         unsigned store_id, long range_size)
@@ -511,10 +523,11 @@ PhysicalMemory::unserializeStoreFrom(std::string filepath,
     // mmap memoryfile
     bool is_gz = hasGzipMagic(fd);
     bool is_zstd = hasZSTDMagic(fd);
+    bool is_raw = isRaw(filepath.c_str());
     uint8_t* pmem = backingStore[store_id].pmem;
     AddrRange range = backingStore[store_id].range;
     close(fd);
-    if (!is_gz && !is_zstd) {
+    if (!is_gz && !is_zstd && !is_raw) {
         fd = open(filepath.c_str(), O_RDWR);
 
         assert(mapToRawCpt &&
@@ -571,8 +584,10 @@ PhysicalMemory::unserializeStoreFrom(std::string filepath,
         return;
     } else if (is_gz) {
         unserializeFromGz(filepath, store_id, range_size);
-    } else {  // is zstd
+    } else if (is_zstd) {  // is zstd
         unserializeFromZstd(filepath, store_id, range_size);
+    } else if (is_raw) {  // is raw
+        unserializeFromRaw(filepath, store_id, range_size);
     }
 
     overrideGCptRestorer(store_id);
@@ -767,6 +782,54 @@ PhysicalMemory::unserializeFromZstd(std::string filepath, unsigned store_id, lon
     ZSTD_freeDStream(dstream);
     free(compress_file_buffer);
     free(decompress_file_buffer);
+}
+
+void
+PhysicalMemory::unserializeFromRaw(std::string filepath, unsigned store_id, long range_size)
+{
+    uint8_t* pmem = backingStore[store_id].pmem;
+    AddrRange range = backingStore[store_id].range;
+    assert(pmem);
+
+    if (range_size != 0) {
+        DPRINTF(Checkpoint, "Unserializing physical memory %s with size %d\n",
+                filepath.c_str(), range_size);
+
+        if (range_size != (long)range.size()) {
+            fatal("Memory range size has changed! Saw %lld, expected %lld\n",
+                  range_size, range.size());
+        }
+    }
+
+    FILE* fp = fopen(filepath.c_str(), "rb");
+    assert(fp != NULL);
+
+    size_t rbytes = 0, ret = 0;
+
+    // read seg_num
+    size_t seg_num;
+    ret = fread(&seg_num, 1, sizeof(seg_num), fp);
+    assert(ret == sizeof(seg_num));
+    rbytes += ret;
+
+    // read segs
+    seg segs[seg_num];
+    ret = fread(segs, sizeof(seg), seg_num, fp);
+    assert(ret == seg_num);
+    rbytes += ret * sizeof(seg);
+
+    // load memory segement
+    for (size_t i = 0; i < seg_num; i++) {
+        uint8_t* addr = pmem + segs[i].l * 0x100;
+        size_t len = (segs[i].r - segs[i].l + 1) * 0x100;
+        ret = fread(addr, 1, len, fp);
+        assert(ret == len);
+        rbytes += ret;
+    }
+
+    if (fclose(fp))
+        fatal("Close failed on physical memory checkpoint file '%s'\n",
+              filepath.c_str());
 }
 
 bool

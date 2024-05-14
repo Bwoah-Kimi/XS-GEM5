@@ -197,6 +197,8 @@ class PhysicalMemory : public Serializable
 
     void unserializeFromZstd(std::string filepath, unsigned store_id, long range_size);
 
+    void unserializeFromRaw(std::string filepath, unsigned store_id, long range_size);
+
     void overrideGCptRestorer(unsigned store_id);
 
   public:
@@ -329,6 +331,12 @@ class PhysicalMemory : public Serializable
     bool tryRestoreFromXSCpt();
 
 };
+
+typedef struct
+{
+    uint32_t l;
+    uint32_t r;
+} seg;
 
 } // namespace memory
 } // namespace gem5
