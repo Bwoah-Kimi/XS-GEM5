@@ -58,17 +58,18 @@ def safefix(fix_func):
         This function wraps the fix function and creates a backup file
         just in case there is an error.
     """
+
     def safefix_wrapper(*args, **kwargs):
         # Check to be sure that this is decorating a function we expect:
         # a class method with filename as the first argument (after self)
-        assert(os.path.exists(args[1]))
+        assert (os.path.exists(args[1]))
         self = args[0]
-        assert(is_verifier(self.__class__))
+        assert (is_verifier(self.__class__))
         filename = args[1]
 
         # Now, Let's make a backup file.
         from shutil import copyfile
-        backup_name = filename+'.bak'
+        backup_name = filename + '.bak'
         copyfile(filename, backup_name)
 
         # Try to apply the fix. If it fails, then we revert the file
@@ -85,6 +86,7 @@ def safefix(fix_func):
             os.remove(backup_name)
 
     return safefix_wrapper
+
 
 def _modified_regions(old, new):
     try:
@@ -116,7 +118,6 @@ class Verifier(object, metaclass=ABCMeta):
                  control the test (--fix-<foo>, --ignore-<foo>, etc.)
 
     """
-
 
     def __init__(self, ui, opts, base=None):
         self.ui = ui
@@ -177,12 +178,11 @@ class Verifier(object, metaclass=ABCMeta):
                 if self.opt_fix:
                     self.fix(filename, regions)
                 else:
-                    result = self.ui.prompt("(a)bort, (i)gnore, or (f)ix?",
-                                            'aif', 'a')
+                    result = self.ui.prompt("(a)bort, (i)gnore, or (f)ix?", 'aif', 'a')
                     if result == 'f':
                         self.fix(filename, regions)
                     elif result == 'a':
-                        return True # abort
+                        return True  # abort
 
         return False
 
@@ -221,7 +221,9 @@ class Verifier(object, metaclass=ABCMeta):
         """
         pass
 
+
 class LineVerifier(Verifier):
+
     def check(self, filename, regions=all_regions, fobj=None, silent=False):
         close = False
         if fobj is None:
@@ -232,7 +234,7 @@ class LineVerifier(Verifier):
         assert lang in self.languages
 
         errors = 0
-        for num,line in enumerate(fobj):
+        for num, line in enumerate(fobj):
             if num not in regions:
                 continue
             s_line = line.decode('utf-8').rstrip('\n')
@@ -259,7 +261,7 @@ class LineVerifier(Verifier):
         f.seek(0)
         f.truncate()
 
-        for i,line in enumerate(lines):
+        for i, line in enumerate(lines):
             line = line.rstrip('\n')
             if i in regions:
                 line = self.fix_line(line, language=lang)
@@ -277,6 +279,7 @@ class LineVerifier(Verifier):
     def fix_line(self, line, **kwargs):
         pass
 
+
 class Whitespace(LineVerifier):
     """Check whitespace.
 
@@ -285,8 +288,7 @@ class Whitespace(LineVerifier):
     - No trailing whitespace
     """
 
-    languages = set(('C', 'C++', 'swig', 'python', 'asm', 'isa', 'scons',
-                     'make', 'dts'))
+    languages = set(('C', 'C++', 'swig', 'python', 'asm', 'isa', 'scons', 'make', 'dts'))
     trail_only = set(('make', 'dts'))
 
     test_name = 'whitespace'
@@ -294,7 +296,6 @@ class Whitespace(LineVerifier):
 
     _lead = re.compile(r'^([ \t]+)')
     _trail = re.compile(r'([ \t]+)$')
-
 
     def skip_lead(self, language):
         return language in Whitespace.trail_only
@@ -314,7 +315,7 @@ class Whitespace(LineVerifier):
     def fix_line(self, line, language):
         if not self.skip_lead(language) and Whitespace._lead.search(line):
             newline = ''
-            for i,c in enumerate(line):
+            for i, c in enumerate(line):
                 if c == ' ':
                     newline += ' '
                 elif c == '\t':
@@ -347,7 +348,7 @@ class SortedIncludes(Verifier):
             close = True
         norm_fname = self.normalize_filename(filename)
 
-        old = [ l.decode('utf-8').rstrip('\n') for l in fobj ]
+        old = [l.decode('utf-8').rstrip('\n') for l in fobj]
         if close:
             fobj.close()
 
@@ -363,8 +364,7 @@ class SortedIncludes(Verifier):
             if not silent:
                 self.ui.write("invalid sorting of includes in %s. Note: If "
                               "there is more than one empty line under the "
-                              "#include region, please reduce it to one.\n"
-                              % (filename))
+                              "#include region, please reduce it to one.\n" % (filename))
                 if self.ui.verbose:
                     for start, end in modified.regions:
                         self.ui.write("bad region [%d, %d)\n" % (start, end))
@@ -378,7 +378,7 @@ class SortedIncludes(Verifier):
         norm_fname = self.normalize_filename(filename)
 
         old = f.readlines()
-        lines = [ l.rstrip('\n') for l in old ]
+        lines = [l.rstrip('\n') for l in old]
         language = lang_type(filename, lines[0])
         sort_lines = list(self.sort_includes(lines, norm_fname, language))
         new = ''.join(line + '\n' for line in sort_lines)
@@ -386,7 +386,7 @@ class SortedIncludes(Verifier):
         f.seek(0)
         f.truncate()
 
-        for i,line in enumerate(sort_lines):
+        for i, line in enumerate(sort_lines):
             f.write(line)
             f.write('\n')
         f.close()
@@ -416,13 +416,14 @@ class LineLength(LineVerifier):
     opt_name = 'length'
 
     def check_line(self, line, **kwargs):
-        return style.normalized_len(line) <= 119
+        return style.normalized_len(line) <= 120
 
     def fix(self, filename, regions=all_regions, **kwargs):
         self.ui.write("Warning: cannot automatically fix overly long lines.\n")
 
     def fix_line(self, line):
         pass
+
 
 class ControlCharacters(LineVerifier):
     languages = set(('C', 'C++', 'swig', 'python', 'asm', 'isa', 'scons'))
@@ -437,6 +438,7 @@ class ControlCharacters(LineVerifier):
 
     def fix_line(self, line, **kwargs):
         return ''.join(c for c in line if c not in ControlCharacters.invalid)
+
 
 class BoolCompare(LineVerifier):
     languages = set(('C', 'C++', 'python'))
@@ -457,6 +459,7 @@ class BoolCompare(LineVerifier):
                 self.ui.write("Warning: cannot automatically fix "
                               "comparisons with false/False.\n")
         return line
+
 
 class StructureBraces(LineVerifier):
     """ Check if the opening braces of structures are not on the same line of
@@ -503,8 +506,8 @@ class StructureBraces(LineVerifier):
     # Matches anything after the opening brace, which should be
     # parsed recursively
     regex_extra = '(?P<extra>.*)$'
-    regex = re.compile(r'^' + regex_indentation + regex_typedef +
-        regex_keyword + regex_avoid + regex_name + '\{' + regex_extra)
+    regex = re.compile(r'^' + regex_indentation + regex_typedef + regex_keyword + regex_avoid + regex_name + '\{' +
+                       regex_extra)
 
     def check_line(self, line, **kwargs):
         return (self.regex.search(line) == None) or \
@@ -535,11 +538,13 @@ class StructureBraces(LineVerifier):
 
         return line
 
+
 def is_verifier(cls):
     """Determine if a class is a Verifier that can be instantiated"""
 
     return inspect.isclass(cls) and issubclass(cls, Verifier) and \
         not inspect.isabstract(cls)
+
 
 # list of all verifier classes
 all_verifiers = [ v for n, v in \
