@@ -39,8 +39,13 @@ configs/dram/lowp_sweep.cfg
 /*test*
 /*txt*
 /ext/dramsim3/DRAMsim3/
-.cache
 
+.vscode
+.cache
 compile_commands.json
-simple_gem5.sh
 output
+cluster_result
+util/zebra/*
+!util/zebra/run.sh
+!util/zebra/gen_gcpt_list.py
+!util/zebra/workload_list_example.txt
