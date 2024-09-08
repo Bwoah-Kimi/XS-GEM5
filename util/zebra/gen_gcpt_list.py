@@ -7,11 +7,11 @@ import subprocess
 
 def gen_gcpt_list(benchmark):
     # 设置文件路径信息
-    search_dir = f"/home/xiongtianyu/xs/NEMU/parallel_result/checkpoint/{benchmark}"
-    output_file = f"/home/xiongtianyu/xs/gem5/util/zebra/workload_list/{benchmark}.txt"
+    search_dir = f"/home/bwoah/zebra/checkpoints/{benchmark}"
+    output_file = f"/home/bwoah/zebra/gem5/util/zebra/workload_list/{benchmark}.txt"
 
     # 根据物理核心数量设置进程batch_size
-    core_num = 24
+    core_num = 8
     batch_size = math.ceil(benchmark_size[benchmark] / core_num)
 
     # 找到所有数字命名的目录
@@ -49,5 +49,5 @@ if __name__ == "__main__":
         "mcf": 13985
     }
     # 设置benchmark
-    benchmark = benchmarks[6]
+    benchmark = benchmarks[2]
     gen_gcpt_list(benchmark)

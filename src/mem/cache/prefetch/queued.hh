@@ -66,9 +66,9 @@ class Queued : public Base
         int32_t priority;
         bool isVA;
         bool isBOP;
-        int pfahead_host = 0; // which level should process pfahead (e.g 2 is l2...)
+        int pfahead_host = 0;  // which level should process pfahead (e.g 2 is l2...)
         bool pfahead = false;
-        int depth=0;
+        int depth = 0;
         PrefetchSourceType pfSource;
         PrefetchCmd(Addr a, int32_t p) : addr(a), priority(p), isVA(true), isBOP(false)
         {
@@ -114,24 +114,21 @@ class Queued : public Base
          * @param p PacketPtr with the memory request of the prefetch
          * @param prio This prefetch priority
          */
-        DeferredPacket(Queued *o, PrefetchInfo const &pfi, Tick t,
-            int32_t prio) : owner(o), pfInfo(pfi), tick(t), pkt(nullptr),
-            priority(prio), translationRequest(), tc(nullptr),
-            ongoingTranslation(false) {
+        DeferredPacket(Queued *o, PrefetchInfo const &pfi, Tick t, int32_t prio)
+            : owner(o),
+              pfInfo(pfi),
+              tick(t),
+              pkt(nullptr),
+              priority(prio),
+              translationRequest(),
+              tc(nullptr),
+              ongoingTranslation(false)
+        {
         }
 
-        bool operator>(const DeferredPacket& that) const
-        {
-            return priority > that.priority;
-        }
-        bool operator<(const DeferredPacket& that) const
-        {
-            return priority < that.priority;
-        }
-        bool operator<=(const DeferredPacket& that) const
-        {
-            return !(*this > that);
-        }
+        bool operator>(const DeferredPacket &that) const { return priority > that.priority; }
+        bool operator<(const DeferredPacket &that) const { return priority < that.priority; }
+        bool operator<=(const DeferredPacket &that) const { return !(*this > that); }
 
         /**
          * Create the associated memory packet
@@ -144,24 +141,19 @@ class Queued : public Base
          * @param t time when the prefetch becomes ready
          * @param pf_desc prefetch info associated to this packet
          */
-        void createPkt(Addr paddr, unsigned blk_size, RequestorID requestor_id,
-                       bool tag_prefetch, Tick t, PrefetchSourceType pf_src, int prf_depth);
+        void createPkt(Addr paddr, unsigned blk_size, RequestorID requestor_id, bool tag_prefetch, Tick t,
+                       PrefetchSourceType pf_src, int prf_depth);
 
         /**
          * Sets the translation request needed to obtain the physical address
          * of this request.
          * @param req The Request with the virtual address of this request
          */
-        void setTranslationRequest(const RequestPtr &req)
-        {
-            translationRequest = req;
-        }
+        void setTranslationRequest(const RequestPtr &req) { translationRequest = req; }
 
-        void markDelayed() override
-        {}
+        void markDelayed() override {}
 
-        void finish(const Fault &fault, const RequestPtr &req,
-                            ThreadContext *tc, BaseMMU::Mode mode) override;
+        void finish(const Fault &fault, const RequestPtr &req, ThreadContext *tc, BaseMMU::Mode mode) override;
 
         /**
          * Issues the translation request to the provided TLB
@@ -222,7 +214,6 @@ class Queued : public Base
     } statsQueued;
 
   public:
-
     Queued(const QueuedPrefetcherParams &p);
     virtual ~Queued();
 
@@ -230,21 +221,16 @@ class Queued : public Base
 
     void insert(const PacketPtr &pkt, PrefetchInfo &new_pfi, const AddrPriority &addr_prio);
 
-    virtual void calculatePrefetch(const PrefetchInfo &pfi,
-                                   std::vector<AddrPriority> &addresses) = 0;
+    virtual void calculatePrefetch(const PrefetchInfo &pfi, std::vector<AddrPriority> &addresses) = 0;
     virtual void calculatePrefetch(const PrefetchInfo &pfi, std::vector<AddrPriority> &addresses, bool late,
                                    PrefetchSourceType source, bool miss_repeat);
     PacketPtr getPacket() override;
 
-    Tick nextPrefetchReadyTime() const override
-    {
-        return pfq.empty() ? MaxTick : pfq.front().tick;
-    }
+    Tick nextPrefetchReadyTime() const override { return pfq.empty() ? MaxTick : pfq.front().tick; }
 
     void printQueue(const std::list<DeferredPacket> &queue) const;
 
   protected:
-
     /**
      * Adds a DeferredPacket to the specified queue
      * @param queue selected queue to use
@@ -278,10 +264,8 @@ class Queued : public Base
      * @param priority priority of the prefetch request to be added
      * @return True if the prefetch request was found in the queue
      */
-    bool alreadyInQueue(std::list<DeferredPacket> &queue,
-                        const PrefetchInfo &pfi, int32_t priority);
-    bool alreadyInQueue(std::list<DeferredPacket> &queue,
-                                    Addr addr, bool isSecure, int32_t priority);
+    bool alreadyInQueue(std::list<DeferredPacket> &queue, const PrefetchInfo &pfi, int32_t priority);
+    bool alreadyInQueue(std::list<DeferredPacket> &queue, Addr addr, bool isSecure, int32_t priority);
 
     /**
      * Returns the maxmimum number of prefetch requests that are allowed
@@ -293,20 +277,18 @@ class Queued : public Base
      */
     size_t getMaxPermittedPrefetches(size_t total) const;
 
-    RequestPtr createPrefetchRequest(Addr addr, PrefetchInfo const &pfi, PacketPtr pkt, PrefetchSourceType pf_src, int prf_depth);
+    RequestPtr createPrefetchRequest(Addr addr, PrefetchInfo const &pfi, PacketPtr pkt, PrefetchSourceType pf_src,
+                                     int prf_depth);
 
     unsigned offloadBandwidth{1};
 
   public:
-    void rxHint(BaseMMU::Translation *dpp) override {
-        panic("QueuedPrefetcher: rxHint not implemented");
-    }
-    void pfHitNotify(float accuracy, PrefetchSourceType pf_source, const PacketPtr &pkt) override {
-    }
+    void rxHint(BaseMMU::Translation *dpp) override { panic("QueuedPrefetcher: rxHint not implemented"); }
+    void pfHitNotify(float accuracy, PrefetchSourceType pf_source, const PacketPtr &pkt) override {}
     void offloadToDownStream() override;
 };
 
-} // namespace prefetch
-} // namespace gem5
+}  // namespace prefetch
+}  // namespace gem5
 
-#endif //__MEM_CACHE_PREFETCH_QUEUED_HH__
+#endif  //__MEM_CACHE_PREFETCH_QUEUED_HH__
