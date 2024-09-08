@@ -16,7 +16,7 @@ def gen_gcpt_list_part(benchmark):
 
     # 找到所有数字命名的目录
     dirs = subprocess.check_output(['find', search_dir, '-type', 'd', '-name', '[0-9]*'],
-                                   universal_newlines=True).split('\n')[:-1]
+                                    universal_newlines=True).split('\n')[:-1]
 
     # 处理每个目录
     entries = []
@@ -39,8 +39,8 @@ def gen_gcpt_list_part(benchmark):
 
 def gen_gcpt_list_cluster(benchmark):
     # 设置文件路径信息
-    search_dir = f"/home/xiongtianyu/downloads/zebra-data/benchmark-checkpoints/{benchmark}"
-    output_file = f"/home/xiongtianyu/xs/gem5/util/zebra/workload_list/{benchmark}.txt"
+    search_dir = f"/home/bwoah/zebra/checkpoints/{benchmark}"
+    output_file = f"/home/bwoah/zebra/gem5/util/zebra/workload_list/{benchmark}.txt"
 
     # 找到所有数字命名的目录
     dirs = subprocess.check_output(['find', search_dir, '-type', 'd', '-name', '[0-9]*'],

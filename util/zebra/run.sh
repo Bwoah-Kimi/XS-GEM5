@@ -2,7 +2,7 @@
 
 set -x
 
-export gem5_home=/home/xiongtianyu/xs/gem5  # The root of GEM5 project
+export gem5_home=/home/bwoah/zebra/gem5  # The root of GEM5 project
 export gem5=$gem5_home/build/RISCV/gem5.opt # GEM5 executable
 
 export log_file="log.txt"
@@ -39,7 +39,7 @@ function run() {
     # cpt_option related
     cpt_name=$(basename -- "$cpt")
     extension="${cpt_name##*.}"
-    cpt_option="--generic-rv-cpt=$cpt --gcpt-restorer=/home/xiongtianyu/xs/xs-env/NEMU/resource/gcpt_restore/build/gcpt.bin"
+    cpt_option="--generic-rv-cpt=$cpt --gcpt-restorer=/home/bwoah/ICCAD_24/simulation/NEMU/resource/gcpt_restore/build/gcpt.bin"
     if [[ $extension != "gz" && $extension != "zstd" && $extension != "raw" ]]; then
         cpt_option="--generic-rv-cpt=$cpt --raw-cpt"
     fi
@@ -50,7 +50,7 @@ function run() {
     interval_cycle_args="--enable-interval-cycle --interval-size=${interval_size} --interval-cycle-file=${interval_cycle_file}"
 
 
-    sudo nice -n -18 $gem5 $gem5_home/configs/example/fs.py \
+    $gem5 $gem5_home/configs/example/fs.py \
         --xiangshan-system --cpu-type=DerivO3CPU \
         --mem-size=8GB \
         --caches --cacheline_size=64 \
@@ -64,8 +64,8 @@ function run() {
         --l2-hwp-type=WorkerPrefetcher \
         --l2-to-l3-pf-hint \
         --l3-hwp-type=WorkerPrefetcher \
-        --mem-type=DRAMsim3 \
-        --dramsim3-ini=$gem5_home/ext/dramsim3/xiangshan_configs/xiangshan_DDR4_8Gb_x8_3200_2ch.ini \
+        --mem-type=DDR4_2400_8x8 \
+        --dramsim3-ini=/home/bwoah/ICCAD_24/simulation/GEM5/xiangshan_DDR4_8Gb_x8_2400.ini \
         --bp-type=DecoupledBPUWithFTB --enable-loop-predictor \
         $cpt_option \
         $interval_cycle_args \
@@ -130,11 +130,11 @@ function arg_wrapper() {
 export -f arg_wrapper
 
 
-export workload_list=/home/xiongtianyu/xs/gem5/util/zebra/workload_list/${benchmark}.txt
+export workload_list=/home/bwoah/zebra/gem5/util/zebra/workload_list/${benchmark}.txt
 function parallel_run() {
     # We use gnu parallel to control the parallelism.
     # If your server has 32 core and 64 SMT threads, we suggest to run with no more than 32 threads.
-    export num_threads=24
+    export num_threads=8
     cat $workload_list | parallel -a - -j $num_threads arg_wrapper {}
 }
 export -f parallel_run
