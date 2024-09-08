@@ -5,7 +5,7 @@ import os
 import subprocess
 
 
-def gen_gcpt_list(benchmark):
+def gen_gcpt_list_part(benchmark):
     # 设置文件路径信息
     search_dir = f"/home/bwoah/zebra/checkpoints/{benchmark}"
     output_file = f"/home/bwoah/zebra/gem5/util/zebra/workload_list/{benchmark}.txt"
@@ -37,8 +37,32 @@ def gen_gcpt_list(benchmark):
             outfile.write(' '.join(entry) + '\n')
 
 
+def gen_gcpt_list_cluster(benchmark):
+    # 设置文件路径信息
+    search_dir = f"/home/xiongtianyu/downloads/zebra-data/benchmark-checkpoints/{benchmark}"
+    output_file = f"/home/xiongtianyu/xs/gem5/util/zebra/workload_list/{benchmark}.txt"
+
+    # 找到所有数字命名的目录
+    dirs = subprocess.check_output(['find', search_dir, '-type', 'd', '-name', '[0-9]*'],
+                                   universal_newlines=True).split('\n')[:-1]
+
+    # 处理每个目录
+    entries = []
+    for dir in dirs:
+        zstd_file = subprocess.check_output(['find', dir, '-maxdepth', '1', '-name', '*.zstd'],
+                                            universal_newlines=True).strip()
+        if zstd_file:
+            id = os.path.basename(dir)
+            entries.append([f"interval-{id}", zstd_file, '20', '20'])
+
+    # 将排序后的条目写入输出文件
+    with open(output_file, 'w') as outfile:
+        for entry in entries:
+            outfile.write(' '.join(entry) + '\n')
+
+
 if __name__ == "__main__":
-    benchmarks = ["perlbench_checkspam", "bzip2_chicken", "gcc_166", "bwaves", "gamess_cytosine", "milc", "mcf"]
+    benchmarks = ["perlbench_checkspam", "bzip2_chicken", "gcc_166", "bwaves", "gamess_cytosine", "milc", "gobmk_13x13"]
     benchmark_size = {
         "perlbench_checkspam": 54819,
         "bzip2_chicken": 9040,
@@ -46,8 +70,8 @@ if __name__ == "__main__":
         "bwaves": 65381,
         "gamess_cytosine": 63236,
         "milc": 39882,
-        "mcf": 13985
+        "gobmk_13x13": 10989
     }
     # 设置benchmark
     benchmark = benchmarks[2]
-    gen_gcpt_list(benchmark)
+    gen_gcpt_list_cluster(benchmark)

@@ -9,7 +9,7 @@ export log_file="log.txt"
 export output_dir=${gem5_home}/output
 mkdir -p $output_dir
 
-export benchmark="mcf"
+export benchmark="gcc_166"
 
 
 check() {
@@ -130,7 +130,7 @@ function arg_wrapper() {
 export -f arg_wrapper
 
 
-export workload_list=/home/xiongtianyu/xs/gem5/util/zebra/workload_list/${benchmark}/${benchmark}.txt
+export workload_list=/home/xiongtianyu/xs/gem5/util/zebra/workload_list/${benchmark}.txt
 function parallel_run() {
     # We use gnu parallel to control the parallelism.
     # If your server has 32 core and 64 SMT threads, we suggest to run with no more than 32 threads.
