@@ -347,7 +347,11 @@ ROB::doSquash(ThreadID tid)
     {
         num_insts_to_squash = numEntries;
     }
+    //added by bkb
+    if(num_insts_to_squash > rollbackWidth){
+        stats.squashOverflow += (num_insts_to_squash - rollbackWidth);
 
+    }
     for (int numSquashed = 0;
          numSquashed < num_insts_to_squash &&
          squashIt[tid] != instList[tid].end() &&
@@ -593,7 +597,10 @@ ROB::ROBStats::ROBStats(statistics::Group *parent)
     ADD_STAT(reads, statistics::units::Count::get(),
         "The number of ROB reads"),
     ADD_STAT(writes, statistics::units::Count::get(),
-        "The number of ROB writes")
+        "The number of ROB writes"),
+    //added by bkb
+    ADD_STAT(squashOverflow,  statistics::units::Count::get(),
+    "num_insts_to_squash > squashWidth")
 {
 }
 

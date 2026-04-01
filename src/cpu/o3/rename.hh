@@ -529,6 +529,9 @@ class Rename
          *  registers to use to rename. */
         statistics::Scalar fullRegistersEvents;
         /** Stat for total number of renamed destination registers. */
+
+
+
         statistics::Scalar renamedOperands;
         /** Stat for total number of source register rename lookups. */
         statistics::Scalar lookups;
@@ -549,6 +552,14 @@ class Rename
         statistics::Scalar skidInsts;
 
         statistics::Vector stallEvents;
+
+                //added by bkb
+        statistics::Scalar IntRegistersFull;
+        statistics::Scalar FloatRegistersFull;
+        statistics::Scalar fullIntRegistersEvents;
+        /** Stat for total number of renamed destination int registers. */
+        statistics::Scalar fullFloatRegistersEvents;
+        /** Stat for total number of renamed destination float registers. */
     } stats;
 
     std::vector<StallReason> renameStalls;

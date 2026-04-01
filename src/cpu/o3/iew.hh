@@ -517,6 +517,8 @@ class IEW
         /** Distribution of number of dispatch stall reasons each tick. */
 
         statistics::Vector dispatchStallReason;
+
+        statistics::Vector dispatchoverload;
     } iewStats;
 
     std::vector<StallReason> dispatchStalls;

@@ -42,20 +42,25 @@ from m5.proxy import *
 
 from m5.objects.BaseCPU import BaseCPU
 from m5.objects.FUPool import *
-#from m5.objects.O3Checker import O3Checker
+# from m5.objects.O3Checker import O3Checker
 from m5.objects.BranchPredictor import *
 
+
 class SMTFetchPolicy(ScopedEnum):
-    vals = [ 'RoundRobin', 'Branch', 'IQCount', 'LSQCount' ]
+    vals = ['RoundRobin', 'Branch', 'IQCount', 'LSQCount']
+
 
 class SMTQueuePolicy(ScopedEnum):
-    vals = [ 'Dynamic', 'Partitioned', 'Threshold' ]
+    vals = ['Dynamic', 'Partitioned', 'Threshold']
+
 
 class CommitPolicy(ScopedEnum):
-    vals = [ 'RoundRobin', 'OldestReady' ]
+    vals = ['RoundRobin', 'OldestReady']
+
 
 class ROBWalkPolicy(ScopedEnum):
-    vals = [ 'Rollback', 'Replay', 'ConstCycle', 'NaiveCpt', 'ConfidentCpt' ]
+    vals = ['Rollback', 'Replay', 'ConstCycle', 'NaiveCpt', 'ConfidentCpt']
+
 
 class BaseO3CPU(BaseCPU):
     type = 'BaseO3CPU'
@@ -77,16 +82,16 @@ class BaseO3CPU(BaseCPU):
     activity = Param.Unsigned(0, "Initial count")
 
     cacheStorePorts = Param.Unsigned(200, "Cache Ports. "
-          "Constrains stores only.")
+                                     "Constrains stores only.")
     cacheLoadPorts = Param.Unsigned(200, "Cache Ports. "
-          "Constrains loads only.")
+                                    "Constrains loads only.")
 
     decodeToFetchDelay = Param.Cycles(1, "Decode to fetch delay")
-    renameToFetchDelay = Param.Cycles(1 ,"Rename to fetch delay")
+    renameToFetchDelay = Param.Cycles(1, "Rename to fetch delay")
     iewToFetchDelay = Param.Cycles(1, "Issue/Execute/Writeback to fetch "
                                    "delay")
     commitToFetchDelay = Param.Cycles(1, "Commit to fetch delay")
-    fetchWidth = Param.Unsigned(16, "Fetch width")
+    fetchWidth = Param.Unsigned(12, "Fetch width")
     fetchBufferSize = Param.Unsigned(64, "Fetch buffer size in bytes")
     fetchQueueSize = Param.Unsigned(48, "Fetch queue size in micro-ops "
                                     "per-thread")
@@ -102,63 +107,64 @@ class BaseO3CPU(BaseCPU):
                                     "delay")
     commitToRenameDelay = Param.Cycles(1, "Commit to rename delay")
     decodeToRenameDelay = Param.Cycles(1, "Decode to rename delay")
-    renameWidth = Param.Unsigned(6, "Rename width")
+    renameWidth = Param.Unsigned(8, "Rename width")
 
     commitToIEWDelay = Param.Cycles(1, "Commit to "
-               "Issue/Execute/Writeback delay")
+                                    "Issue/Execute/Writeback delay")
     renameToIEWDelay = Param.Cycles(2, "Rename to "
-               "Issue/Execute/Writeback delay")
+                                    "Issue/Execute/Writeback delay")
     issueToExecuteDelay = Param.Cycles(1, "Issue to execute delay (internal "
-              "to the IEW stage)")
-    dispatchWidth = Param.Unsigned(6, "Dispatch width")
+                                       "to the IEW stage)")
+    dispatchWidth = Param.Unsigned(8, "Dispatch width")
     issueWidth = Param.Unsigned(8, "Issue width")
     wbWidth = Param.Unsigned(8, "Writeback width")
     fuPool = Param.FUPool(DefaultFUPool(), "Functional Unit pool")
 
     iewToCommitDelay = Param.Cycles(1, "Issue/Execute/Writeback to commit "
-               "delay")
+                                    "delay")
     renameToROBDelay = Param.Cycles(1, "Rename to reorder buffer delay")
-    commitWidth = Param.Unsigned(6, "Commit width")
+    commitWidth = Param.Unsigned(8, "Commit width")
 
-    squashWidth = Param.Unsigned(6, "Squash width with rollback rob walk")
+    squashWidth = Param.Unsigned(8, "Squash width with rollback rob walk")
     replayWidth = Param.Unsigned(6, "Squash width with redo rob walk")
     ConstSquashCycle = Param.Unsigned(1, "Squash width with redo rob walk")
-    robWalkPolicy = Param.ROBWalkPolicy('Replay', "Squash with a specific policy")
+    robWalkPolicy = Param.ROBWalkPolicy(
+        'Replay', "Squash with a specific policy")
 
     trapLatency = Param.Cycles(13, "Trap latency")
     fetchTrapLatency = Param.Cycles(1, "Fetch trap latency")
 
     backComSize = Param.Unsigned(10,
-            "Time buffer size for backwards communication")
+                                 "Time buffer size for backwards communication")
     forwardComSize = Param.Unsigned(10,
-            "Time buffer size for forward communication")
+                                    "Time buffer size for forward communication")
 
-    LQEntries = Param.Unsigned(80, "Number of load queue entries")
+    LQEntries = Param.Unsigned(128, "Number of load queue entries")
     SQEntries = Param.Unsigned(64, "Number of store queue entries")
     LSQDepCheckShift = Param.Unsigned(0,
-            "Number of places to shift addr before check")
+                                      "Number of places to shift addr before check")
     LSQCheckLoads = Param.Bool(True,
-        "Should dependency violations be checked for "
-        "loads & stores or just stores")
+                               "Should dependency violations be checked for "
+                               "loads & stores or just stores")
     store_set_clear_period = Param.Unsigned(250000,
-            "Number of load/store insts before the dep predictor "
-            "should be invalidated")
+                                            "Number of load/store insts before the dep predictor "
+                                            "should be invalidated")
     LFSTSize = Param.Unsigned(256, "Last fetched store table size")
-    store_set_clear_thres = Param.Unsigned(1048576,"")
-    LFSTEntrySize = Param.Unsigned(4,"The number of store table inst in every entry of LFST can contain")
+    store_set_clear_thres = Param.Unsigned(1048576, "")
+    LFSTEntrySize = Param.Unsigned(
+        4, "The number of store table inst in every entry of LFST can contain")
     SSITSize = Param.Unsigned(1024, "Store set ID table size")
 
-
-    numRobs = Param.Unsigned(1, "Number of Reorder Buffers");
+    numRobs = Param.Unsigned(1, "Number of Reorder Buffers")
 
     numPhysIntRegs = Param.Unsigned(192,
-            "Number of physical integer registers")
+                                    "Number of physical integer registers")
     numPhysFloatRegs = Param.Unsigned(192, "Number of physical floating point "
                                       "registers")
     numPhysVecRegs = Param.Unsigned(192, "Number of physical vector "
-                                      "registers")
+                                    "registers")
     numPhysVecPredRegs = Param.Unsigned(32, "Number of physical predicate "
-                                      "registers")
+                                        "registers")
     # most ISAs don't use condition-code regs, so default is 0
     numPhysCCRegs = Param.Unsigned(0, "Number of physical cc registers")
     numIQEntries = Param.Unsigned(192, "Number of instruction queue entries")
@@ -166,14 +172,14 @@ class BaseO3CPU(BaseCPU):
 
     smtNumFetchingThreads = Param.Unsigned(1, "SMT Number of Fetching Threads")
     smtFetchPolicy = Param.SMTFetchPolicy('RoundRobin', "SMT Fetch policy")
-    smtLSQPolicy    = Param.SMTQueuePolicy('Partitioned',
-                                           "SMT LSQ Sharing Policy")
+    smtLSQPolicy = Param.SMTQueuePolicy('Partitioned',
+                                        "SMT LSQ Sharing Policy")
     smtLSQThreshold = Param.Int(100, "SMT LSQ Threshold Sharing Parameter")
-    smtIQPolicy    = Param.SMTQueuePolicy('Partitioned',
-                                          "SMT IQ Sharing Policy")
+    smtIQPolicy = Param.SMTQueuePolicy('Partitioned',
+                                       "SMT IQ Sharing Policy")
     smtIQThreshold = Param.Int(100, "SMT IQ Threshold Sharing Parameter")
-    smtROBPolicy   = Param.SMTQueuePolicy('Partitioned',
-                                          "SMT ROB Sharing Policy")
+    smtROBPolicy = Param.SMTQueuePolicy('Partitioned',
+                                        "SMT ROB Sharing Policy")
     smtROBThreshold = Param.Int(100, "SMT ROB Threshold Sharing Parameter")
     smtCommitPolicy = Param.CommitPolicy('RoundRobin', "SMT Commit Policy")
 

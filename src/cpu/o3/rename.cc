@@ -148,7 +148,20 @@ Rename::RenameStats::RenameStats(statistics::Group *parent)
       ADD_STAT(skidInsts, statistics::units::Count::get(),
                "count of insts added to the skid buffer"),
       ADD_STAT(stallEvents, statistics::units::Count::get(),
-               "count of stall events")
+               "count of stall events"),
+//added by bkb
+      ADD_STAT(IntRegistersFull, statistics::units::Count::get(),
+               "Number of times there has been no free int registers"
+      ),
+      ADD_STAT(FloatRegistersFull, statistics::units::Count::get(),
+               "Number of times there has been no free float registers"
+      ),
+      ADD_STAT(fullIntRegistersEvents, statistics::units::Count::get(),
+               "Number of times there has been no free int registers"
+      ),
+      ADD_STAT(fullFloatRegistersEvents, statistics::units::Count::get(),
+               "Number of times there has been no free float registers"
+      )
 {
     squashCycles.prereq(squashCycles);
     idleCycles.prereq(idleCycles);
@@ -165,6 +178,9 @@ Rename::RenameStats::RenameStats(statistics::Group *parent)
     LQFullEvents.prereq(LQFullEvents);
     SQFullEvents.prereq(SQFullEvents);
     fullRegistersEvents.prereq(fullRegistersEvents);
+    //added by bkb
+    IntRegistersFull.prereq(IntRegistersFull);
+    FloatRegistersFull.prereq(FloatRegistersFull);
 
     renamedOperands.prereq(renamedOperands);
     lookups.prereq(lookups);
@@ -738,7 +754,12 @@ Rename::renameInsts(ThreadID tid)
             blockThisCycle = true;
             insts_to_rename.push_front(inst);
             ++stats.fullRegistersEvents;
-
+            if(renameMap[tid]->numFreeEntries(IntRegClass) <= 0){
+                ++stats.fullIntRegistersEvents;
+            }
+            if(renameMap[tid]->numFreeEntries(FloatRegClass) <= 0){
+                ++stats.fullFloatRegistersEvents;
+            }
             blockReason = checkRenameStallFromIEW(tid);
 
             rename_stalls.push(blockReason);
@@ -1380,6 +1401,13 @@ Rename::checkStall(ThreadID tid)
         DPRINTF(Rename,"[tid:%i] Stall: RenameMap has 0 free entries.\n", tid);
         blockReason = checkRenameStallFromIEW(tid);
         ret_val = true;
+        //added by bkb
+        if(renameMap[tid]->numFreeEntries(IntRegClass) <= 0){
+            ++stats.IntRegistersFull;
+        }
+        if(renameMap[tid]->numFreeEntries(FloatRegClass) <= 0){
+            ++stats.FloatRegistersFull;
+        }
     } else if (renameStatus[tid] == SerializeStall &&
                (!emptyROB[tid] || instsInProgress[tid])) {
         DPRINTF(Rename,"[tid:%i] Stall: Serialize stall and ROB is not "

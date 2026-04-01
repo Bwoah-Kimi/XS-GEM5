@@ -89,7 +89,10 @@ def setCPUClass(options):
     if test_mem_mode == 'atomic' and options.ruby:
         warn("Memory mode will be changed to atomic_noncaching")
         test_mem_mode = 'atomic_noncaching'
-
+    
+    # if test_mem_mode == 'timing' and TmpClass == 'RiscvO3CPU':
+    #     print("tttt")
+    #     CPUClass = RiscvO3CPU
     return (TmpClass, test_mem_mode, CPUClass)
 
 def setMemClass(options):
@@ -441,6 +444,7 @@ def run(options, root, testsys, cpu_class):
         cptdir = m5.options.outdir
     else:
         cptdir = getcwd()
+        print(cptdir)
 
     if options.fast_forward and options.checkpoint_restore != None:
         fatal("Can't specify both --fast-forward and --checkpoint-restore")
@@ -461,6 +465,7 @@ def run(options, root, testsys, cpu_class):
     m5.stats.global_dump_roots = stat_root_simobjs
 
     np = options.num_cpus
+    print("num core is ({})".format(np))
     switch_cpus = None
 
     if options.prog_interval:
@@ -760,7 +765,7 @@ def run(options, root, testsys, cpu_class):
             exit_event = repeatSwitch(testsys, repeat_switch_cpu_list,
                                       maxtick, options.repeat_switch)
         else:
-            exit_event = benchCheckpoints(testsys,options, maxtick, cptdir)
+            exit_event = benchCheckpoints(testsys, options, maxtick, cptdir)
 
     print('Exiting @ tick %i because %s' %
           (m5.curTick(), exit_event.getCause()))

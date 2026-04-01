@@ -353,6 +353,8 @@ class ROB
         statistics::Scalar reads;
         // The number of rob_writes
         statistics::Scalar writes;
+        //added by bkb
+        statistics::Scalar squashOverflow;
     } stats;
 };
 

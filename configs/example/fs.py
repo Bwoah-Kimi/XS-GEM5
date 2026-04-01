@@ -74,6 +74,7 @@ def cmd_line_template():
         return open(args.command_line_file).read().strip()
     return None
 
+
 def build_test_system(np):
     cmdline = cmd_line_template()
     if buildEnv['TARGET_ISA'] == "mips":
@@ -114,22 +115,22 @@ def build_test_system(np):
     test_sys.cache_line_size = args.cacheline_size
 
     # Create a top-level voltage domain
-    test_sys.voltage_domain = VoltageDomain(voltage = args.sys_voltage)
+    test_sys.voltage_domain = VoltageDomain(voltage=args.sys_voltage)
 
     # Create a source clock for the system and set the clock period
-    test_sys.clk_domain = SrcClockDomain(clock =  args.sys_clock,
-            voltage_domain = test_sys.voltage_domain)
+    test_sys.clk_domain = SrcClockDomain(clock=args.sys_clock,
+                                         voltage_domain=test_sys.voltage_domain)
 
     # Create a CPU voltage domain
     test_sys.cpu_voltage_domain = VoltageDomain()
 
     # Create a source clock for the CPUs and set the clock period
-    test_sys.cpu_clk_domain = SrcClockDomain(clock = args.cpu_clock,
-                                             voltage_domain =
-                                             test_sys.cpu_voltage_domain)
+    test_sys.cpu_clk_domain = SrcClockDomain(clock=args.cpu_clock,
+                                             voltage_domain=test_sys.cpu_voltage_domain)
 
     if buildEnv['TARGET_ISA'] == 'riscv':
-        if args.generic_rv_cpt is not None :
+        # TO-DO
+        if args.generic_rv_cpt is not None:
             test_sys.workload.bootloader = ''
             test_sys.workload.xiangshan_cpt = True
             if args.xiangshan_system and args.raw_cpt:
@@ -156,21 +157,19 @@ def build_test_system(np):
         test_sys.arch_db = ArchDBer(arch_db_file=args.arch_db_file)
         test_sys.arch_db.dump_from_start = args.arch_db_fromstart
         test_sys.arch_db.table_cmds = [
-            "CREATE TABLE L1MissTrace(" \
-            "ID INTEGER PRIMARY KEY AUTOINCREMENT," \
-            "PC INT NOT NULL," \
-            "SOURCE INT NOT NULL," \
-            "PADDR INT NOT NULL," \
-            "VADDR INT NOT NULL," \
-            "STAMP INT NOT NULL," \
-            "SITE TEXT);"
-            ,
-            "CREATE TABLE L1EvictTrace(" \
-            "ID INTEGER PRIMARY KEY AUTOINCREMENT," \
-            "PADDR INT NOT NULL," \
-            "STAMP INT NOT NULL," \
-            "SITE TEXT);"
-            ,
+            "CREATE TABLE L1MissTrace("
+            "ID INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "PC INT NOT NULL,"
+            "SOURCE INT NOT NULL,"
+            "PADDR INT NOT NULL,"
+            "VADDR INT NOT NULL,"
+            "STAMP INT NOT NULL,"
+            "SITE TEXT);",
+            "CREATE TABLE L1EvictTrace("
+            "ID INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "PADDR INT NOT NULL,"
+            "STAMP INT NOT NULL,"
+            "SITE TEXT);",
         ]
 
     if args.ruby:
@@ -179,8 +178,8 @@ def build_test_system(np):
                            test_sys._dma_ports, bootmem)
 
         # Create a seperate clock domain for Ruby
-        test_sys.ruby.clk_domain = SrcClockDomain(clock = args.ruby_clock,
-                                        voltage_domain = test_sys.voltage_domain)
+        test_sys.ruby.clk_domain = SrcClockDomain(clock=args.ruby_clock,
+                                                  voltage_domain=test_sys.voltage_domain)
 
         # Connect the ruby io port to the PIO bus,
         # assuming that there is just one such port.
@@ -192,7 +191,8 @@ def build_test_system(np):
             #
             cpu.clk_domain = test_sys.cpu_clk_domain
             cpu.createThreads()
-            print("Create threads for test sys cpu ({})".format(type(cpu)))
+            print(
+                "args.ruby is true and create threads for test sys cpu ({})".format(type(cpu)))
             cpu.createInterruptController()
 
             test_sys.ruby._cpu_ports[i].connectCpuPorts(cpu)
@@ -200,11 +200,12 @@ def build_test_system(np):
     else:
         if args.caches or args.l2cache:
             # By default the IOCache runs at the system clock
-            test_sys.iocache = IOCache(addr_ranges = test_sys.mem_ranges)
+            test_sys.iocache = IOCache(addr_ranges=test_sys.mem_ranges)
             test_sys.iocache.cpu_side = test_sys.iobus.mem_side_ports
             test_sys.iocache.mem_side = test_sys.membus.cpu_side_ports
         elif not args.external_memory_system:
-            test_sys.iobridge = Bridge(delay='50ns', ranges = test_sys.mem_ranges)
+            test_sys.iobridge = Bridge(
+                delay='50ns', ranges=test_sys.mem_ranges)
             test_sys.iobridge.cpu_side_port = test_sys.iobus.mem_side_ports
             test_sys.iobridge.mem_side_port = test_sys.membus.cpu_side_ports
 
@@ -232,27 +233,30 @@ def build_test_system(np):
                         args.indirect_bp_type)
                     test_sys.cpu[i].branchPred.indirectBranchPred = \
                         IndirectBPClass()
-                        
+
                 bpClass = ObjectList.bp_list.get('DecoupledBPUWithFTB')
                 if isinstance(test_sys.cpu[i].branchPred, bpClass):
                     test_sys.cpu[i].branchPred = bpClass(
-                                                    enableBPDB=args.enable_bp_db,
-                                                    enableLoopBuffer=args.enable_loop_buffer,
-                                                    enableLoopPredictor=args.enable_loop_predictor,
-                                                    enableJumpAheadPredictor=args.enable_jump_ahead_predictor
-                                                    )
+                        enableBPDB=args.enable_bp_db,
+                        enableLoopBuffer=args.enable_loop_buffer,
+                        enableLoopPredictor=args.enable_loop_predictor,
+                        enableJumpAheadPredictor=args.enable_jump_ahead_predictor
+                    )
                 else:
                     if args.enable_bp_db:
                         print("bpdb not supported for this branch predictor")
                     if args.enable_loop_buffer:
                         print("loop buffer not supported for this branch predictor")
                     if args.enable_loop_predictor:
-                        print("loop predictor not supported for this branch predictor")
+                        print(
+                            "loop predictor not supported for this branch predictor")
                     if args.enable_jump_ahead_predictor:
-                        print("jump ahead predictor not supported for this branch predictor")
-                    assert(False)
+                        print(
+                            "jump ahead predictor not supported for this branch predictor")
+                    assert (False)
             test_sys.cpu[i].createThreads()
-            print("Create threads for test sys cpu ({})".format(type(test_sys.cpu[i])))
+            print("Create threads for test sys cpu ({})".format(
+                type(test_sys.cpu[i])))
 
         # If elastic tracing is enabled when not restoring from checkpoint and
         # when not fast forwarding using the atomic cpu, then check that the
@@ -262,7 +266,7 @@ def build_test_system(np):
         # FutureCPUClass is in the Simulation module. If the check passes then the
         # elastic trace probe is attached to the switch CPUs.
         if args.elastic_trace_en and args.checkpoint_restore == None and \
-            not args.fast_forward:
+                not args.fast_forward:
             CpuConfig.config_etrace(TestCPUClass, test_sys.cpu, args)
 
         CacheConfig.config_cache(args, test_sys)
@@ -277,11 +281,11 @@ def build_test_system(np):
                 cpu.nemuSDimg = mmc.img_path
 
     if ObjectList.is_kvm_cpu(TestCPUClass) or \
-        ObjectList.is_kvm_cpu(FutureClass):
+            ObjectList.is_kvm_cpu(FutureClass):
         # Assign KVM CPUs to their own event queues / threads. This
         # has to be done after creating caches and other child objects
         # since these mustn't inherit the CPU event queue.
-        for i,cpu in enumerate(test_sys.cpu):
+        for i, cpu in enumerate(test_sys.cpu):
             # Child objects usually inherit the parent's event
             # queue. Override that and use the same event queue for
             # all devices.
@@ -301,6 +305,7 @@ def build_test_system(np):
             test_sys.cpu[i].dump_start = 0
 
     return test_sys
+
 
 def build_drive_system(np):
     # driver system CPU is always simple, so is the memory
@@ -322,19 +327,18 @@ def build_drive_system(np):
                                   bm[1], args.dtb_filename, cmdline=cmdline)
 
     # Create a top-level voltage domain
-    drive_sys.voltage_domain = VoltageDomain(voltage = args.sys_voltage)
+    drive_sys.voltage_domain = VoltageDomain(voltage=args.sys_voltage)
 
     # Create a source clock for the system and set the clock period
-    drive_sys.clk_domain = SrcClockDomain(clock =  args.sys_clock,
-            voltage_domain = drive_sys.voltage_domain)
+    drive_sys.clk_domain = SrcClockDomain(clock=args.sys_clock,
+                                          voltage_domain=drive_sys.voltage_domain)
 
     # Create a CPU voltage domain
     drive_sys.cpu_voltage_domain = VoltageDomain()
 
     # Create a source clock for the CPUs and set the clock period
-    drive_sys.cpu_clk_domain = SrcClockDomain(clock = args.cpu_clock,
-                                              voltage_domain =
-                                              drive_sys.cpu_voltage_domain)
+    drive_sys.cpu_clk_domain = SrcClockDomain(clock=args.cpu_clock,
+                                              voltage_domain=drive_sys.cpu_voltage_domain)
 
     drive_sys.cpu = DriveCPUClass(clk_domain=drive_sys.cpu_clk_domain,
                                   cpu_id=0)
@@ -348,13 +352,13 @@ def build_drive_system(np):
         drive_sys.kvm_vm = KvmVM()
 
     drive_sys.iobridge = Bridge(delay='50ns',
-                                ranges = drive_sys.mem_ranges)
+                                ranges=drive_sys.mem_ranges)
     drive_sys.iobridge.cpu_side_port = drive_sys.iobus.mem_side_ports
     drive_sys.iobridge.mem_side_port = drive_sys.membus.cpu_side_ports
 
     # Create the appropriate memory controllers and connect them to the
     # memory bus
-    drive_sys.mem_ctrls = [DriveMemClass(range = r)
+    drive_sys.mem_ctrls = [DriveMemClass(range=r)
                            for r in drive_sys.mem_ranges]
     for i in range(len(drive_sys.mem_ctrls)):
         drive_sys.mem_ctrls[i].port = drive_sys.membus.mem_side_ports
@@ -362,6 +366,7 @@ def build_drive_system(np):
     drive_sys.init_param = args.init_param
 
     return drive_sys
+
 
 # Add args
 parser = argparse.ArgumentParser()
@@ -376,6 +381,12 @@ args = parser.parse_args()
 
 # system under test can be any CPU
 (TestCPUClass, test_mem_mode, FutureClass) = Simulation.setCPUClass(args)
+
+# Test
+print("TestCPUClass, test_mem_mode, FutureClass is ({}, {}, {})".format(
+    TestCPUClass, test_mem_mode, FutureClass))
+if not args.standard_switch:
+    print("options.standard_switch is not true")
 
 # Match the memories with the CPUs, based on the options for the test system
 TestMemClass = Simulation.setMemClass(args)
@@ -397,17 +408,18 @@ else:
         bm = [SysConfig(disks=args.disk_image, rootdev=args.root_device,
                         mem=args.mem_size, os_type=args.os_type)]
 
-np = args.num_cpus
+np = args.num_cpus  # default: np = 1
 
 test_sys = build_test_system(np)
 
 if args.generic_rv_cpt is not None:
-    assert(buildEnv['TARGET_ISA'] == "riscv")
-    assert(args.xiangshan_system)
+    assert (buildEnv['TARGET_ISA'] == "riscv")
+    assert (args.xiangshan_system)
     test_sys.restore_from_gcpt = True
     test_sys.gcpt_file = args.generic_rv_cpt
     test_sys.gcpt_restorer_file = args.gcpt_restorer
 
+print("length of bm is {}".format(len(bm)))
 if len(bm) == 2:
     drive_sys = build_drive_system(np)
     root = makeDualRoot(True, test_sys, drive_sys, args.etherdump)
@@ -422,7 +434,7 @@ elif len(bm) == 1 and args.dist:
                         args.dist_sync_start,
                         args.ethernet_linkspeed,
                         args.ethernet_linkdelay,
-                        args.etherdump);
+                        args.etherdump)
 elif len(bm) == 1:
     root = Root(full_system=True, system=test_sys)
 else:
@@ -430,11 +442,11 @@ else:
     sys.exit(1)
 
 if ObjectList.is_kvm_cpu(TestCPUClass) or \
-    ObjectList.is_kvm_cpu(FutureClass):
+        ObjectList.is_kvm_cpu(FutureClass):
     # Required for running kvm on multiple host cores.
     # Uses gem5's parallel event queue feature
     # Note: The simulator is quite picky about this number!
-    root.sim_quantum = int(1e9) # 1 ms
+    root.sim_quantum = int(1e9)  # 1 ms
 
 if args.timesync:
     root.time_sync_enable = True
@@ -445,11 +457,11 @@ if args.frame_capture:
 if buildEnv['TARGET_ISA'] == "arm" and not args.bare_metal \
         and not args.dtb_filename:
     if args.machine_type not in ["VExpress_GEM5",
-                                    "VExpress_GEM5_V1",
-                                    "VExpress_GEM5_V2",
-                                    "VExpress_GEM5_Foundation"]:
-        warn("Can only correctly generate a dtb for VExpress_GEM5_* " \
-             "platforms, unless custom hardware models have been equipped "\
+                                 "VExpress_GEM5_V1",
+                                 "VExpress_GEM5_V2",
+                                 "VExpress_GEM5_Foundation"]:
+        warn("Can only correctly generate a dtb for VExpress_GEM5_* "
+             "platforms, unless custom hardware models have been equipped "
              "with generation functionality.")
 
     # Generate a Device Tree

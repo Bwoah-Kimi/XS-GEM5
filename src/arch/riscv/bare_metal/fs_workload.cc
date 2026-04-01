@@ -38,61 +38,71 @@
 namespace gem5
 {
 
-namespace RiscvISA
-{
+    namespace RiscvISA
+    {
 
-BareMetal::BareMetal(const Params &p) : Workload(p),
-    _isBareMetal(p.bare_metal), _resetVect(p.reset_vect),
-    raw_binary(p.raw_bootloader)
-{
-    if (!p.xiangshan_cpt) {
-        bootloader = loader::createObjectFile(p.bootloader, raw_binary);
-        fatal_if(!bootloader, "Could not load bootloader file %s.",
-                 p.bootloader);
-        _resetVect = raw_binary ? p.reset_vect: bootloader->entryPoint();
-        bootloaderSymtab = bootloader->symtab();
-        inform("Using %s of bootloader or BareMetal workload, reset to %#lx\n",
-               raw_binary? "bin": "elf", _resetVect);
-    } else {
-        bootloader = nullptr;
-        assert(p.bootloader.empty());
-        _resetVect = p.reset_vect;
-        inform("No bootload provided, because using XS GCPT, reset to %#lx\n",
-               _resetVect);
-    }
-}
-
-BareMetal::~BareMetal()
-{
-    if (bootloader) {
-        delete bootloader;
-    }
-}
-
-void
-BareMetal::initState()
-{
-    Workload::initState();
-
-    for (auto *tc: system->threads) {
-        RiscvISA::Reset().invoke(tc);
-        tc->activate();
-    }
-
-    if (bootloader) {
-        if (!raw_binary) {
-            warn_if(!bootloader->buildImage().write(system->physProxy),
-                    "Could not load sections to memory.");
-        } else {
-            warn("Using raw cpt binary and mmap to it, no bootloader loaded.");
+        BareMetal::BareMetal(const Params &p) : Workload(p),
+                                                _isBareMetal(p.bare_metal), _resetVect(p.reset_vect),
+                                                raw_binary(p.raw_bootloader)
+        {
+            if (!p.xiangshan_cpt)
+            {
+                bootloader = loader::createObjectFile(p.bootloader, raw_binary);
+                fatal_if(!bootloader, "Could not load bootloader file %s.",
+                         p.bootloader);
+                _resetVect = raw_binary ? p.reset_vect : bootloader->entryPoint();
+                bootloaderSymtab = bootloader->symtab();
+                inform("Using %s of bootloader or BareMetal workload, reset to %#lx\n",
+                       raw_binary ? "bin" : "elf", _resetVect);
+            }
+            else
+            {
+                bootloader = nullptr;
+                assert(p.bootloader.empty());
+                _resetVect = p.reset_vect;
+                inform("No bootload provided, because using XS GCPT, reset to %#lx\n",
+                       _resetVect);
+            }
         }
-    }
 
-    for (auto *tc: system->threads) {
-        RiscvISA::Reset().invoke(tc);
-        tc->activate();
-    }
-}
+        BareMetal::~BareMetal()
+        {
+            if (bootloader)
+            {
+                delete bootloader;
+            }
+        }
 
-} // namespace RiscvISA
+        void
+        BareMetal::initState()
+        {
+            Workload::initState();
+
+            for (auto *tc : system->threads)
+            {
+                RiscvISA::Reset().invoke(tc);
+                tc->activate();
+            }
+
+            if (bootloader)
+            {
+                if (!raw_binary)
+                {
+                    warn_if(!bootloader->buildImage().write(system->physProxy),
+                            "Could not load sections to memory.");
+                }
+                else
+                {
+                    warn("Using raw cpt binary and mmap to it, no bootloader loaded.");
+                }
+            }
+
+            for (auto *tc : system->threads)
+            {
+                RiscvISA::Reset().invoke(tc);
+                tc->activate();
+            }
+        }
+
+    } // namespace RiscvISA
 } // namespace gem5
