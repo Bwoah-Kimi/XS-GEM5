@@ -2,8 +2,13 @@
 
 set -x
 
-export gem5_home=/home/bwoah/zebra/gem5  # The root of GEM5 project
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+gem5_home="$(cd "${SCRIPT_DIR}/../.." && pwd)"  # The root of GEM5 project
+zebra_root="$(cd "${gem5_home}/.." && pwd)"
+llm_dse_root="$(cd "${zebra_root}/.." && pwd)"
 export gem5=$gem5_home/build/RISCV/gem5.opt # GEM5 executable
+export gcpt_restorer="${llm_dse_root}/simulation/NEMU/resource/gcpt_restore/build/gcpt.bin"
+export dramsim3_ini="${llm_dse_root}/simulation/GEM5/xiangshan_DDR4_8Gb_x8_2400.ini"
 
 export log_file="log.txt"
 export output_dir=${gem5_home}/output
@@ -39,7 +44,7 @@ function run() {
     # cpt_option related
     cpt_name=$(basename -- "$cpt")
     extension="${cpt_name##*.}"
-    cpt_option="--generic-rv-cpt=$cpt --gcpt-restorer=/home/bwoah/ICCAD_24/simulation/NEMU/resource/gcpt_restore/build/gcpt.bin"
+    cpt_option="--generic-rv-cpt=$cpt --gcpt-restorer=${gcpt_restorer}"
     if [[ $extension != "gz" && $extension != "zstd" && $extension != "raw" ]]; then
         cpt_option="--generic-rv-cpt=$cpt --raw-cpt"
     fi
@@ -50,11 +55,14 @@ function run() {
     interval_cycle_args="--enable-interval-cycle --interval-size=${interval_size} --interval-cycle-file=${interval_cycle_file}"
 
 
+        # --l1i_size=64kB --l1i_assoc=8 \
+        # --l1d_size=64kB --l1d_assoc=8 \
+
     $gem5 $gem5_home/configs/example/fs.py \
         --xiangshan-system --cpu-type=DerivO3CPU \
         --mem-size=8GB \
         --caches --cacheline_size=64 \
-        --l1i_size=64kB --l1i_assoc=8 \
+        --l1i_size=8kB --l1i_assoc=8 \
         --l1d_size=64kB --l1d_assoc=8 \
         --l1d-hwp-type=XSCompositePrefetcher \
         --short-stride-thres=0 \
@@ -65,7 +73,7 @@ function run() {
         --l2-to-l3-pf-hint \
         --l3-hwp-type=WorkerPrefetcher \
         --mem-type=DDR4_2400_8x8 \
-        --dramsim3-ini=/home/bwoah/ICCAD_24/simulation/GEM5/xiangshan_DDR4_8Gb_x8_2400.ini \
+        --dramsim3-ini=${dramsim3_ini} \
         --bp-type=DecoupledBPUWithFTB --enable-loop-predictor \
         $cpt_option \
         $interval_cycle_args \
@@ -87,7 +95,11 @@ function single_run() {
     warmup_inst=$(( 20 * 10**6 ))
     max_inst=$(( 40 * 10**6 ))
 
-    workload=/home/xiongtianyu/xs/NEMU/parallel_result/checkpoint/gcc_166/617/_617_0.000000_.zstd
+    workload=$(find "${zebra_root}/checkpoints/${benchmark}" -mindepth 2 -maxdepth 2 -type f \( -name '*.zstd' -o -name '*.gz' -o -name '*.raw' \) | sort | head -n 1)
+    if [[ -z "$workload" ]]; then
+        echo "No checkpoint found under ${zebra_root}/checkpoints/${benchmark}"
+        exit 1
+    fi
     run $workload $warmup_inst $max_inst $work_dir > $work_dir/$log_file 2>&1
 }
 export -f single_run
@@ -130,7 +142,7 @@ function arg_wrapper() {
 export -f arg_wrapper
 
 
-export workload_list=/home/bwoah/zebra/gem5/util/zebra/workload_list/${benchmark}.txt
+export workload_list="${SCRIPT_DIR}/workload_list/${benchmark}.txt"
 function parallel_run() {
     # We use gnu parallel to control the parallelism.
     # If your server has 32 core and 64 SMT threads, we suggest to run with no more than 32 threads.
